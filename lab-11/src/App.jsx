@@ -3,7 +3,11 @@ import OrderBoard from './components/OrderBoard.jsx'
 import OrderComposer from './components/OrderComposer.jsx'
 import OrderDetails from './components/OrderDetails.jsx'
 import { loadOrders } from './data/orders.js'
-import { createInitialState, queueReducer } from './model/queueReducer.js'
+import {
+  createInitialState,
+  queueReducer,
+  selectOrder,
+} from './model/queueReducer.js'
 
 export default function App() {
   const [queue, dispatch] = useReducer(queueReducer, null, () =>
@@ -11,6 +15,8 @@ export default function App() {
   )
   // Замовлення, відкрите в «Деталях», або null.
   const [openedOrder, setOpenedOrder] = useState(null)
+
+  const selectedOrder = selectOrder(queue, openedOrder)
 
   function handlePlace({ customerName, items }) {
     dispatch({
@@ -36,14 +42,14 @@ export default function App() {
         <OrderComposer onPlace={handlePlace} />
         <main className="queue">
           <OrderDetails
-            order={openedOrder}
+            order={selectedOrder}
             dispatch={dispatch}
             onClose={() => setOpenedOrder(null)}
           />
           <OrderBoard
             queue={queue}
             dispatch={dispatch}
-            onOpen={(order) => setOpenedOrder(order)}
+            onOpen={(order) => setOpenedOrder(order.id)}
           />
         </main>
       </div>

@@ -25,36 +25,62 @@
  * унизу файлу.
  */
 
-const nextStatus = { new: 'brewing', brewing: 'ready', ready: 'served' }
-
-// Номер останнього замовлення. У стані його не тримаємо: номери лише
-// ростуть, а номер скасованого замовлення новому не дістається.
-let lastNumber = 0
+const nextStatus = {
+  new: 'brewing',
+  brewing: 'ready',
+  ready: 'served',
+}
 
 /** Початковий стан черги з вкладених замовлень, як їх повертає loadOrders(). */
 export function createInitialState(orders) {
-  lastNumber = Math.max(...orders.map((order) => order.number))
-  return { orders }
+  const lastNumber = Math.max(0, ...orders.map((order) => order.number))
+
+  return {
+    orders,
+    lastNumber,
+  }
 }
 
 export function queueReducer(state, action) {
   switch (action.type) {
     case 'order_placed': {
-      lastNumber += 1
+      const lastNumber = state.lastNumber + 1
+
       const order = {
         ...action.order,
         number: lastNumber,
         status: 'new',
-        items: action.order.items.map((item) => ({ ...item, done: false })),
+        items: action.order.items.map((item) => ({
+          ...item,
+          done: false,
+        })),
       }
-      return { ...state, orders: [...state.orders, order] }
+
+      return {
+        ...state,
+        lastNumber,
+        orders: [...state.orders, order],
+      }
     }
+
     case 'item_toggled': {
-      const order = state.orders.find((o) => o.id === action.orderId)
-      const item = order.items.find((i) => i.id === action.itemId)
-      item.done = !item.done
-      return { ...state, orders: [...state.orders] }
+      return {
+        ...state,
+        orders: state.orders.map((order) =>
+          order.id === action.orderId
+            ? {
+                ...order,
+                items: order.items.map((item) =>
+                  item.id === action.itemId
+                    ? { ...item, done: !item.done }
+                    : item,
+                ),
+              }
+            : order,
+        ),
+      }
     }
+
     case 'order_advanced': {
       return {
         ...state,
@@ -65,24 +91,39 @@ export function queueReducer(state, action) {
         ),
       }
     }
+
     case 'order_cancelled': {
-      const index = state.orders.findIndex((o) => o.id === action.orderId)
-      state.orders.splice(index, 1)
-      return { ...state, orders: [...state.orders] }
+      const orders = state.orders.filter((order) => order.id !== action.orderId)
+
+      if (orders.length === state.orders.length) return state
+
+      return {
+        ...state,
+        orders,
+      }
     }
+
     case 'customer_renamed': {
       const order = state.orders.find(
         (o) => o.customer.id === action.customerId,
       )
+
       return {
         ...state,
         orders: state.orders.map((o) =>
           o === order
-            ? { ...o, customer: { ...o.customer, name: action.name } }
+            ? {
+                ...o,
+                customer: {
+                  ...o.customer,
+                  name: action.name,
+                },
+              }
             : o,
         ),
       }
     }
+
     default:
       throw new Error(`Unknown action: ${action.type}`)
   }

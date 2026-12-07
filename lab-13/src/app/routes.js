@@ -8,6 +8,8 @@ import ProfilePage from '../routes/account/ProfilePage.jsx'
 import TicketsPage from '../routes/account/TicketsPage.jsx'
 import BookingPage from '../routes/booking/BookingPage.jsx'
 import RootLayout from './RootLayout.jsx'
+import HydrateFallback from '../shared/components/HydrateFallback.jsx'
+import { requireUser, guestOnly } from './authMiddleware.js'
 
 // Маршрути сайту: масив об'єктів маршрутів React Router, з якого
 // App.jsx створює роутер. Сторінки — компоненти в `Component`, тож цей
@@ -18,22 +20,32 @@ export const routes = [
   {
     path: '/',
     Component: RootLayout,
+    HydrateFallback: HydrateFallback,
     children: [
       { index: true, Component: MoviesPage },
       { path: 'movies/:movieId', Component: MoviePage },
       { path: 'schedule', Component: SchedulePage },
-      { path: 'login', Component: LoginPage },
       {
-        path: 'account',
-        Component: AccountLayout,
-        children: [
-          { index: true, Component: ProfilePage },
-          { path: 'tickets', Component: TicketsPage },
-        ],
+        path: 'login',
+        middleware: [guestOnly],
+        Component: LoginPage,
       },
       {
-        path: 'booking/:sessionId',
-        Component: BookingPage,
+        middleware: [requireUser],
+        children: [
+          {
+            path: 'account',
+            Component: AccountLayout,
+            children: [
+              { index: true, Component: ProfilePage },
+              { path: 'tickets', Component: TicketsPage },
+            ],
+          },
+          {
+            path: 'booking/:sessionId',
+            Component: BookingPage,
+          },
+        ],
       },
       { path: '*', Component: NotFoundPage },
     ],
